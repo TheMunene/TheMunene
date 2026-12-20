@@ -9,6 +9,9 @@ on:
         description: "Only report what the token reminder would do"
         type: boolean
         default: false
+      reminder_days:
+        description: "Days before expiry to open the reminder"
+        default: "2"
 
 permissions:
   contents: write
@@ -31,6 +34,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           DRY_RUN: ${{ inputs.reminder_dry_run }}
+          DAYS: ${{ inputs.reminder_days || 2 }}
         run: |
           [ -n "$PROFILE_TOKEN" ] || exit 0
           head=$(curl -sI -H "Authorization: Bearer $PROFILE_TOKEN" https://api.github.com/user | tr -d '\r')
@@ -40,7 +44,7 @@ jobs:
           elif [ -n "$ends" ]; then
             left=$(( ($(date -d "$ends" +%s) - $(date +%s)) / 86400 ))
             echo "PROFILE_TOKEN expires $ends, in $left days."
-            [ "$left" -le 2 ] || exit 0
+            [ "$left" -le "$DAYS" ] || exit 0
             title="PROFILE_TOKEN expires on $(date -d "$ends" '+%-d %B %Y')"
           else
             echo "PROFILE_TOKEN has no expiry date."; exit 0
