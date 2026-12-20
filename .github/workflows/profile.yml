@@ -4,9 +4,15 @@ on:
   schedule:
     - cron: "17 */3 * * *"
   workflow_dispatch:
+    inputs:
+      reminder_dry_run:
+        description: "Only report what the token reminder would do"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
+  issues: write
 
 concurrency: profile
 
@@ -16,6 +22,34 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # Opens an issue two days before PROFILE_TOKEN expires, or as soon as it stops working.
+      - name: Remind me before PROFILE_TOKEN expires
+        continue-on-error: true
+        env:
+          PROFILE_TOKEN: ${{ secrets.PROFILE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DRY_RUN: ${{ inputs.reminder_dry_run }}
+        run: |
+          [ -n "$PROFILE_TOKEN" ] || exit 0
+          head=$(curl -sI -H "Authorization: Bearer $PROFILE_TOKEN" https://api.github.com/user | tr -d '\r')
+          ends=$(printf '%s\n' "$head" | sed -n 's/^github-authentication-token-expiration: //Ip')
+          if printf '%s\n' "$head" | head -1 | grep -q ' 401'; then
+            title="PROFILE_TOKEN has expired or was revoked"
+          elif [ -n "$ends" ]; then
+            left=$(( ($(date -d "$ends" +%s) - $(date +%s)) / 86400 ))
+            echo "PROFILE_TOKEN expires $ends, in $left days."
+            [ "$left" -le 2 ] || exit 0
+            title="PROFILE_TOKEN expires on $(date -d "$ends" '+%-d %B %Y')"
+          else
+            echo "PROFILE_TOKEN has no expiry date."; exit 0
+          fi
+          if [ "$(gh issue list --state open --search "in:title \"$title\"" --json number --jq length)" != 0 ]; then
+            echo "Reminder already open."; exit 0
+          fi
+          body="@${{ github.repository_owner }} the language chart needs a new token. Create a classic token with the \`repo\` scope at https://github.com/settings/tokens/new?scopes=repo, then save it as the PROFILE_TOKEN secret in Settings, Secrets and variables, Actions. Until then the chart keeps its last count."
+          if [ "$DRY_RUN" = true ]; then echo "Would open: $title"; else gh issue create --title "$title" --body "$body"; fi
 
       # Once a day, and only when a token that can read private repositories is set.
       - name: Recount languages
