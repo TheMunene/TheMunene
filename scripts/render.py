@@ -13,10 +13,12 @@ import pathlib
 import random
 import sys
 import urllib.request
+import zoneinfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC, OUT, DATA = ROOT / "assets/src", ROOT / "assets", ROOT / "data"
 LOGIN, FIRST_YEAR = "TheMunene", 2023
+ZONE = "Africa/Nairobi"  # decides which day a contribution belongs to
 
 BASE, SOFT, WHITE, MUTE = "#061a1c", "#17393a", "#f1fbf6", "#9dbab5"
 MINT, FLAME, YELLOW, SKY = "#3df5b0", "#ff7a2f", "#ffd23f", "#5ccfff"
@@ -357,13 +359,13 @@ def link(name, label):
 def refresh():
     def ask(query):
         req = urllib.request.Request("https://api.github.com/graphql", json.dumps({"query": query}).encode(),
-                                     {"Authorization": "bearer " + os.environ["GITHUB_TOKEN"], "User-Agent": "profile-readme"})
+                                     {"Authorization": "bearer " + os.environ["GITHUB_TOKEN"], "User-Agent": "profile-readme", "Time-Zone": ZONE})
         r = json.load(urllib.request.urlopen(req, timeout=30))
         if r.get("errors"):
             sys.exit(f"GitHub API error: {r['errors']}")
         return r["data"]["user"]
 
-    today = dt.datetime.now(dt.timezone.utc).date()
+    today = dt.datetime.now(zoneinfo.ZoneInfo(ZONE)).date()
     cal = "contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}"
     years = " ".join(f'y{y}:contributionsCollection(from:"{y}-01-01T00:00:00Z",to:"{y}-12-31T23:59:59Z"){{{cal}}}' for y in range(FIRST_YEAR, today.year + 1))
     u = ask(f'{{user(login:"{LOGIN}"){{now:contributionsCollection{{{cal}}} {years}}}}}')
