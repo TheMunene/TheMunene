@@ -1,0 +1,46 @@
+{
+ "period": "12 months to 20 December 2026",
+ "commits": 2099,
+ "share": [
+  [
+   "TypeScript",
+   67.1,
+   "typescript"
+  ],
+  [
+   "JavaScript",
+   9.9,
+   "javascript"
+  ],
+  [
+   "PHP",
+   9.2,
+   "php"
+  ],
+  [
+   "Python",
+   5.4,
+   "python"
+  ],
+  [
+   "Vue",
+   3.9,
+   "vuedotjs"
+  ],
+  [
+   "CSS",
+   2.5,
+   "css3"
+  ],
+  [
+   "SQL",
+   1.2,
+   "database"
+  ],
+  [
+   "Other",
+   0.8,
+   "code"
+  ]
+ ]
+}

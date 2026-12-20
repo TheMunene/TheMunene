@@ -1,0 +1,42 @@
+name: Refresh profile graphics
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: profile
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # Once a day, and only when a token that can read private repositories is set.
+      - name: Recount languages
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.PROFILE_TOKEN }}
+        run: |
+          [ -n "$GITHUB_TOKEN" ] || { echo "PROFILE_TOKEN is not set, keeping the last count."; exit 0; }
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$(date -u +%H)" -lt 3 ]; then python3 scripts/languages.py; fi
+
+      - name: Redraw from live contributions
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/render.py --refresh
+
+      - name: Commit when the numbers changed
+        run: |
+          git add assets data
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh profile graphics"
+          git pull --rebase --quiet
+          git push
