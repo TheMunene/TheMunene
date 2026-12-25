@@ -1,6 +1,6 @@
 {
- "period": "12 months to 24 December 2026",
- "commits": 2106,
+ "period": "12 months to 25 December 2026",
+ "commits": 2108,
  "share": [
   [
    "TypeScript",
@@ -24,7 +24,7 @@
   ],
   [
    "Vue",
-   3.9,
+   3.8,
    "vuedotjs"
   ],
   [
@@ -39,7 +39,7 @@
   ],
   [
    "Other",
-   0.8,
+   0.9,
    "code"
   ]
  ]
